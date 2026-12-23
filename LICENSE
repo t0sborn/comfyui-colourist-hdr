@@ -1,0 +1,33 @@
+Copyright (c) 2026 Thomas Osborn. All rights reserved.
+
+This software, its source files, workflows, artwork, branding, and associated
+documentation (the "Software") are the proprietary intellectual property of
+Thomas Osborn.
+
+1. Limited Client License
+Thomas Osborn grants end users a free, non-exclusive, non-transferable,
+revocable license solely to download, install, and execute the unmodified
+Software within ComfyUI for the sole purpose of accessing Colourist Cloud
+(https://colourist.cloud and https://api.colourist.cloud), subject to the
+Colourist Cloud Terms of Service and Acceptable Use Policy at
+https://colourist.cloud/terms.
+
+2. Registry & Manager Distribution Grant
+Comfy-Org, the ComfyUI Registry, and ComfyUI Manager are granted a limited,
+non-exclusive, revocable right solely to index, mirror, and distribute the
+unmodified Software package as published by Thomas Osborn to end users for
+installation into ComfyUI.
+
+3. Restrictions
+Except as expressly permitted in Sections 1 and 2 above, no license or right is
+granted to copy, modify, fork, merge, rebrand, sublicense, resell, rent,
+reverse-engineer, or distribute modified or repackaged copies of the Software,
+in whole or in part, without prior written permission from Thomas Osborn.
+
+4. Disclaimer of Warranty & Limitation of Liability
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE, AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+COPYRIGHT HOLDER BE LIABLE FOR ANY CLAIM, DAMAGES, OR OTHER LIABILITY, WHETHER
+IN AN ACTION OF CONTRACT, TORT, OR OTHERWISE, ARISING FROM, OUT OF, OR IN
+CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.

@@ -1,0 +1,177 @@
+{
+  "last_node_id": 3,
+  "last_link_id": 1,
+  "nodes": [
+    {
+      "id": 1,
+      "type": "Note",
+      "title": "Colourist Cloud \u2014 SDR Video to 10-Bit HDR10 (Studio Reference)",
+      "pos": [
+        60,
+        120
+      ],
+      "size": [
+        440,
+        440
+      ],
+      "flags": {},
+      "order": 0,
+      "mode": 0,
+      "inputs": [],
+      "outputs": [],
+      "properties": {
+        "text": ""
+      },
+      "widgets_values": [
+        "COLOURIST CLOUD \u2014 SDR TO 10-BIT HDR10 SAVER & GRADER (0 LOCAL VRAM)\n\n1. 0 Local VRAM & No Save Video Node Needed:\n   Runs entirely on zero-retention cloud GPUs (never evicts your 20 GB diffusion/video model from local GPU memory).\n   No Save Video node needed \u2014 previews inline right inside this node and auto-saves 10-bit HEVC (hvc1) or AV1 (av01) .mp4 / .mkv directly into ComfyUI's output/ folder!\n\n2. Zero-Key Free HDR Preview & API Key (1c/s <=1080p \u00b7 4c/s 4K):\n   Leave api_key blank and click Run for an instant 0-credit ISO 21496-1 Ultra HDR split preview right inside the node.\n   For full 10-bit HDR10 export, click Get API Key inside the node (https://colourist.dev/#pricing-packs) for an instant $20 credit block (2,000 non-expiring credits) and paste sdr2hdr_key_... into api_key.\n\n3. Native VIDEO Wire Input & Direct -100..+100 Grading:\n   Connect Load Video or any ComfyUI VIDEO generator directly into the video socket (preserves exact native FPS and multitrack audio, up to 250 GB / 12 hours). Pick Brilliance, Hollywood, Studio, or Theatre, choose HEVC (hvc1) or AV1 (av01) and MP4 or MKV, and dial shadows/midtones/highlights/saturation (-100..+100) to taste."
+      ],
+      "color": "#1e293b",
+      "bgcolor": "#0f172a"
+    },
+    {
+      "id": 2,
+      "type": "LoadVideo",
+      "title": "Load Video (or Connect Any VIDEO Node)",
+      "pos": [
+        540,
+        120
+      ],
+      "size": [
+        340,
+        360
+      ],
+      "flags": {},
+      "order": 1,
+      "mode": 0,
+      "inputs": [],
+      "outputs": [
+        {
+          "name": "VIDEO",
+          "type": "VIDEO",
+          "links": [
+            1
+          ],
+          "slot_index": 0
+        }
+      ],
+      "properties": {
+        "cnr_id": "comfy-core",
+        "Node name for S&R": "LoadVideo"
+      },
+      "widgets_values": [
+        "example.mp4",
+        "image"
+      ]
+    },
+    {
+      "id": 3,
+      "type": "ColouristHDR10Master",
+      "title": "Colourist: SDR to 10-Bit HDR10 Saver & Grader (HEVC / AV1)",
+      "pos": [
+        920,
+        120
+      ],
+      "size": [
+        400,
+        460
+      ],
+      "flags": {},
+      "order": 2,
+      "mode": 0,
+      "inputs": [
+        {
+          "name": "video",
+          "type": "VIDEO",
+          "link": 1,
+          "shape": 7
+        },
+        {
+          "name": "images",
+          "type": "IMAGE",
+          "link": null,
+          "shape": 7
+        }
+      ],
+      "outputs": [
+        {
+          "name": "hdr10_video",
+          "type": "VIDEO",
+          "links": null,
+          "slot_index": 0
+        },
+        {
+          "name": "hdr10_mp4_path",
+          "type": "STRING",
+          "links": null,
+          "slot_index": 1
+        },
+        {
+          "name": "job_telemetry_json",
+          "type": "STRING",
+          "links": null,
+          "slot_index": 2
+        }
+      ],
+      "properties": {
+        "Node name for S&R": "ColouristHDR10Master",
+        "cnr_id": "comfyui-colourist-hdr",
+        "ver": "1.3.1"
+      },
+      "widgets_values": [
+        "Brilliance (203-nit Everyday & Social HDR)",
+        0,
+        0,
+        0,
+        0,
+        100,
+        "original",
+        "off",
+        "Web Stream (20-50 Mbps 1080p \u00b7 45-95 Mbps 4K)",
+        "HEVC (hvc1)",
+        "MP4",
+        "",
+        "",
+        "",
+        "",
+        "https://api.colourist.cloud",
+        24.0
+      ]
+    }
+  ],
+  "links": [
+    [
+      1,
+      2,
+      0,
+      3,
+      0,
+      "VIDEO"
+    ]
+  ],
+  "groups": [
+    {
+      "id": 1,
+      "title": "Colourist Cloud \u2014 10-Bit BT.2020 HDR10 Video Mastering (1c/s 1080p \u00b7 4c/s 4K)",
+      "bounding": [
+        40,
+        48,
+        1300,
+        556
+      ],
+      "color": "#1e293b",
+      "font_size": 22,
+      "flags": {}
+    }
+  ],
+  "config": {},
+  "extra": {
+    "ds": {
+      "scale": 1.0,
+      "offset": [
+        0,
+        0
+      ]
+    }
+  },
+  "version": 0.4
+}
