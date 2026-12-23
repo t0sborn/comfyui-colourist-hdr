@@ -83,7 +83,7 @@ BITRATE_TO_DELIVERY = {
     "100m": "mezzanine_100m",
 }
 LOCALHOST_HTTP_HOSTS = frozenset({"localhost", "127.0.0.1", "::1", "testserver"})
-USER_AGENT = "comfyui-colourist-hdr/1.3.1"
+USER_AGENT = "comfyui-colourist-hdr/1.3.2"
 MAX_PREVIEW_URL_BYTES = 32 * 1024 * 1024
 ALLOWED_REMOTE_VIDEO_EXTS = frozenset({".mp4", ".mov", ".mkv", ".webm", ".m4v", ".avi", ".ts", ".mxf"})
 
@@ -665,16 +665,10 @@ class ColouristHDR10Master:
 
     CATEGORY = "video/colourist"
     DESCRIPTION = (
-        "Neural SDR-to-10-Bit HDR10 video converter, direct HEVC (hvc1) / AV1 (av01) (MP4 & MKV) video saver, "
-        "and -100..+100 color grader — up to 400 FPS on cloud GPUs with 0 local VRAM (never evicts your 20 GB video model) "
-        "and no Save Video node needed (previews inline & saves straight to ComfyUI/output/). Never blows out or ruins "
-        "your video: neural highlight reconstruction with Skin & Paper protection (0-200%) keeps skin tones, diffuse whites, "
-        "and captions natural. 6 Filmic HDR10 Presets: Brilliance (203-nit default), Hollywood (203-nit cinema color), "
-        "Studio (100-nit dark-room reference), Theatre (100-nit dark-room cinema), Dark Studio (100-nit pitch-black "
-        "OLED reference, deep 2.4-gamma shadows), and Dark Theatre (100-nit pitch-black OLED cinema). Free 0-credit "
-        "inline Ultra HDR split-wipe preview "
-        "(leave api_key blank); full export is 1¢/sec <=1080p, 4¢/sec 4K ($20 = 2,000 non-expiring credits). "
-        "Live HDR10 previews & API keys: https://colourist.dev/#pricing-packs"
+        "Turn any video or image batch into true 10-bit HDR10 (HEVC/AV1, MP4 or MKV) with 0 local VRAM.\n"
+        "No Save Video node needed — previews inline and saves straight to ComfyUI/output/.\n"
+        "Leave api_key blank for a free HDR preview. Export: $20 = ~33 min 1080p or ~8 min 4K (never expires).\n"
+        "API keys & previews: https://colourist.dev/#pricing-packs"
     )
     FUNCTION = "master_hdr10"
     RETURN_TYPES = ("VIDEO", "STRING", "STRING")
@@ -689,7 +683,7 @@ class ColouristHDR10Master:
                     list(ALLOWED_MODES),
                     {
                         "default": "Brilliance (203-nit Everyday & Social HDR)",
-                        "tooltip": "0 local VRAM (never evicts your video model). All 6 modes share smooth filmic highlight roll-off: Brilliance (203-nit default: true-to-source colors, open shadows) and Hollywood (203-nit cinema: DCI-P3 & crimson reds, open shadows) match SDR brightness on Macs, phones, browsers & social; Studio & Theatre (100-nit dark-room, open shadows) and Dark Studio & Dark Theatre (100-nit pitch-black OLED, deep 2.4-gamma shadows) target dim home theaters. No Save Video node needed — leave api_key blank for a free 0-credit inline HDR preview.",
+                        "tooltip": "Pick brightness & look: Brilliance/Hollywood (203n) for everyday screens, Studio/Theatre (100n) for dim rooms, Dark Studio/Dark Theatre (100n) for pitch-black OLEDs. 0 local VRAM; leave api_key blank for a free inline preview.",
                     },
                 ),
                 "shadows": ("INT", {"default": 0, "min": -100, "max": 100, "step": 1, "tooltip": "Shadows (-100 to +100, 0 studio reference)"}),
@@ -741,7 +735,7 @@ class ColouristHDR10Master:
                         "default": "",
                         "multiline": False,
                         "placeholder": "https://... (Optional cloud-to-cloud video URL — 0-byte local upload)",
-                        "tooltip": "Optional public/presigned https:// video URL (e.g. fal.ai, Replicate, Veo, Kling, S3, R2, GCS). Colourist pulls the source clip data-center-to-data-center on cloud fiber (0 bytes uploaded from your machine) and saves the 10-bit HDR10 .mp4/.mkv to ComfyUI/output/.",
+                        "tooltip": "Optional https:// video URL (fal.ai, Replicate, S3, R2, GCS). Pulled cloud-to-cloud (0-byte local upload) and saved to ComfyUI/output/.",
                     },
                 ),
                 "api_key": (
@@ -750,7 +744,7 @@ class ColouristHDR10Master:
                         "default": "",
                         "multiline": False,
                         "placeholder": "Optional for free preview · Paste sdr2hdr_key_... for full HDR10 export",
-                        "tooltip": "Leave blank for a free 0-credit inline HDR preview. Paste sdr2hdr_key_... (from https://colourist.dev/#pricing-packs · 1c/s <=1080p, 4c/s 4K) to auto-save 10-bit HEVC/AV1 .mp4 or .mkv directly to ComfyUI/output/ — no Save Video node needed.",
+                        "tooltip": "Leave blank for a free inline HDR preview. Paste sdr2hdr_key_... ($20 = ~33 min 1080p / ~8 min 4K) to auto-save 10-bit HDR10 to ComfyUI/output/.",
                     },
                 ),
                 "preset_token_optional": (

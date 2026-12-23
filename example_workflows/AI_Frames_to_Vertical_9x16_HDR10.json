@@ -23,7 +23,7 @@
         "text": ""
       },
       "widgets_values": [
-        "COLOURIST CLOUD \u2014 GENERATIVE FRAMES TO VERTICAL 9:16 10-BIT HDR10 (0 LOCAL VRAM)\n\n1. 0 Local VRAM & No Save Video Node Needed:\n   Never evicts your video/diffusion model from local VRAM. No Save Video node needed \u2014 previews inline right inside this node and auto-saves 10-bit HEVC (hvc1) or AV1 (av01) .mp4 / .mkv directly into ComfyUI's output/ folder!\n\n2. Wiring Any ComfyUI Video Generator:\n   Replace LoadImage by connecting the IMAGE tensor batch ([N, H, W, 3] float32 0..1) of any video generator or VAE Decode directly into images, and set image_batch_fps (default 24.0).\n\n3. Vertical 9:16 Framing, Optional Debanding & Direct Grading:\n   aspect=\"9:16\" crops cleanly during 10-bit BT.2020 PQ mastering; deband=\"off\": Preserves native fine detail by default (switch to \"auto\" or \"strong\" for 8-bit sky/gradient banding); dial shadows/midtones/highlights/saturation from -100 to +100.\n\n4. Free Inline HDR Preview & API Key (1c/s <=1080p \u00b7 4c/s 4K):\n   Leave api_key blank for an instant 0-credit inline HDR split preview, or click Get API Key (https://colourist.dev/#pricing-packs) to export full 10-bit HDR10."
+        "COLOURIST — AI FRAMES TO VERTICAL 9:16 HDR10 (0 LOCAL VRAM)\n\n1. Connect Frames (No Save Video node needed):\n   Connect an IMAGE batch from your video generator into images and set image_batch_fps (default 24.0).\n   Previews inline and auto-saves 10-bit HEVC or AV1 directly to ComfyUI/output/.\n\n2. Vertical 9:16 Ready:\n   aspect=\"9:16\" crops cleanly during 10-bit HDR10 export.\n   Keep deband=\"off\" for natural detail (or use \"auto\" for banded skies).\n\n3. Free Preview & Export:\n   Leave api_key blank for a free inline HDR preview.\n   For full export: $20 = ~33 min 1080p or ~8 min 4K at https://colourist.dev/#pricing-packs."
       ],
       "color": "#1e293b",
       "bgcolor": "#0f172a"
@@ -120,7 +120,7 @@
       "properties": {
         "Node name for S&R": "ColouristHDR10Master",
         "cnr_id": "comfyui-colourist-hdr",
-        "ver": "1.3.1"
+        "ver": "1.3.2"
       },
       "widgets_values": [
         "Brilliance (203-nit Everyday & Social HDR)",

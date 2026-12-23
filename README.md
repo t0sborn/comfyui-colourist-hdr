@@ -1,48 +1,68 @@
 # Colourist: SDR to 10-Bit HDR10 Saver & Grader (HEVC / AV1) (`comfyui-colourist-hdr`)
 
-**Neural SDR-to-10-Bit HDR10 video converter, direct HEVC (`hvc1`) / AV1 (`av01`) video saver (`MP4` & `MKV`), and `-100..+100` color grader** — runs at **up to 400 FPS** on cloud GPUs with **0 local VRAM** (never evicts your 20 GB diffusion/video model from GPU memory). **No `Save Video` node needed** — previews inline right inside this node and saves finished 10-bit BT.2020 HDR10 `.mp4` / `.mkv` files straight to `ComfyUI/output/`.
+Turn any standard video or frame batch into true **10-bit HDR10** (`HEVC` or `AV1`, `.mp4` or `.mkv`) — with **0 local VRAM**.
 
-**Live 10-Bit HDR10 Video Previews & Instant API Keys:** [https://colourist.dev/#pricing-packs](https://colourist.dev/#pricing-packs)
+Preview HDR inline for free (leave `api_key` blank). No `Save Video` node needed — finished files save straight to `ComfyUI/output/`.
+
+Pay as you go: **$20 = ~33 min of 1080p** (or **~8 min of 4K**). No subscription. Credits never expire.
+
+**Live HDR Previews & Instant API Keys:** [https://colourist.dev/#pricing-packs](https://colourist.dev/#pricing-packs)
+
+---
 
 ## Why Colourist?
 
-- **0 Local VRAM — Never Evicts Your 20 GB Video Model:** All neural SDR-to-HDR highlight reconstruction and hardware 10-bit `HEVC (hvc1)` / `AV1 (av01)` encoding run at **up to 400 FPS** on zero-retention cloud GPUs — zero local VRAM overhead on Windows, macOS (Apple Silicon), Linux, and cloud ComfyUI.
-- **Never Blows Out or Ruins Your Video:** Neural scene analysis with dedicated **Skin & Paper protection (`0–200%`)** keeps skin tones, diffuse whites, and captions natural instead of neon or clipped fake-HDR LUTs.
-- **No `Save Video` Node Needed — Direct `HEVC` / `AV1` (`MP4` & `MKV`) Video Saver:** Connect any `VIDEO` wire (`Load Video` or any generative video node), `IMAGE` batch + `image_batch_fps`, local `video_path`, or **`video_url` (Cloud-to-Cloud `0-Byte` Local Upload)** straight into this node. It previews inline right inside the node and auto-saves 10-bit `HEVC (hvc1)` or royalty-free `AV1 (av01)` `.mp4` / `.mkv` files directly into `ComfyUI/output/` while preserving exact native FPS and multitrack audio.
-- **Cloud-to-Cloud `video_url` (`0-Byte` Local Upload):** Paste or wire any public or presigned `https://...` video URL (from fal.ai, Replicate, Veo, Kling, Luma, S3, R2, or GCS) into `video_url` — `api.colourist.cloud` pulls the source clip directly data-center-to-data-center on cloud fiber without using your home upload bandwidth, then saves the finished 10-bit HDR10 `.mp4` / `.mkv` to `ComfyUI/output/`. URLs passed into `video` (string/dict/partner node object) or `video_path` are also auto-detected automatically.
-- **Free 0-Credit Inline Ultra HDR Preview (`OUTPUT_NODE = True`):** Leave `api_key` blank and click **Run** to inspect a live ISO 21496-1 Ultra HDR split-wipe preview right inside the node at 0 credits (100% RAM-rendered, zero files stored on the server or in `ComfyUI/output/`).
-- **Zero-Retention Privacy:** Source uploads are hard-deleted immediately on render completion or abort, and rendered outputs auto-purge immediately upon local save.
+- **0 Local VRAM:** Runs on cloud GPUs at up to 400 FPS. Your video generation model stays loaded in GPU memory.
+- **No `Save Video` Node Needed:** Previews inline inside the node and saves 10-bit `HEVC (hvc1)` or `AV1 (av01)` `.mp4` / `.mkv` files straight to `ComfyUI/output/`.
+- **Natural Skin & Clean Highlights:** Skin & Paper protection (`0–200%`) keeps faces, whites, and text natural instead of clipped or neon.
+- **4 Ways to Feed Video:** Wire `VIDEO`, connect an `IMAGE` batch + FPS, pass a local `video_path`, or paste a cloud `video_url` (`https://...`) for **0-byte local upload**.
+- **Free Inline HDR Preview:** Leave `api_key` blank and click **Run** for a 0-credit Ultra HDR split preview in RAM.
+- **Zero-Retention Privacy:** Source uploads delete right after render, and exports delete right after download.
+
+---
 
 ## 6 HDR10 Presets
 
-| Preset | White Point | Look & Engine Physics |
+| Preset | Brightness | Best For |
 |---|---|---|
-| **`Brilliance`** *(default)* | `203 nits` | Everyday HDR — SDR-matched brightness on Macs, phones, browsers & social with true-to-source colors, open shadow detail & smooth filmic highlight roll-off. |
-| **`Hollywood`** | `203 nits` | Cinema-color HDR — expands DCI-P3 wide-gamut color and deep crimson reds with open shadow detail, smooth filmic highlight roll-off & everyday screen brightness. |
-| **`Studio`** | `100 nits` | Dark-room reference HDR — true-to-source colors, open shadow detail & smooth filmic highlight roll-off for dim home-theater displays. |
-| **`Theatre`** | `100 nits` | Dark-room cinema HDR — expands DCI-P3 wide-gamut color and deep crimson reds with open shadow detail & smooth filmic highlight roll-off for dim home theaters. |
-| **`Dark Studio`** | `100 nits` | Pitch-black OLED reference HDR — true-to-source colors, deep 2.4-gamma BT.1886 shadows & smooth filmic highlight roll-off. |
-| **`Dark Theatre`** | `100 nits` | Pitch-black OLED cinema HDR — expands DCI-P3 wide-gamut color and deep crimson reds with deep 2.4-gamma BT.1886 shadows & smooth filmic highlight roll-off. |
+| **`Brilliance`** *(default)* | `203 nits` | Everyday HDR with natural colors for Macs, phones, browsers, and social. |
+| **`Hollywood`** | `203 nits` | Everyday HDR brightness with richer cinema color and deeper reds. |
+| **`Studio`** | `100 nits` | Dim-room reference HDR with natural colors and open shadows. |
+| **`Theatre`** | `100 nits` | Dim-room HDR with richer cinema color for dark home theaters. |
+| **`Dark Studio`** | `100 nits` | Pitch-black OLED HDR with natural colors and deep 2.4-gamma shadows. |
+| **`Dark Theatre`** | `100 nits` | Pitch-black OLED HDR with richer cinema color and deep shadows. |
 
-## Controls & Features
+---
 
-- **5 Primary Grade Controls (`-100..+100` Direct Scale):** `shadows`, `midtones`, `highlights`, `saturation` (`-100` = pure monochrome B&W), and `skin_and_paper_%` (`0..200`, neutral `100`).
-- **Direct Video Saver (`codec` & `container`):** 10-bit `HEVC (hvc1)` (universal Apple/TV/social playback) or royalty-free 10-bit `AV1 (av01)`, saved directly to `ComfyUI/output/` as `.mp4` or `.mkv`.
-- **Framing, Debanding & Long-Form Resumable Uploads:** Single-pass `aspect` crop (`original`, `9:16`, `1:1`, `4:5`, `16:9`), optional `deband` (`off` default, `auto`, `strong`), `bitrate` (`Web Stream` or `100 Mbps (Master)` at zero surcharge), and automatic `32 MiB` resumable uploads up to `250 GB` / `12 hours` per file.
+## Controls & Output
 
-## Pricing (Prepaid Non-Expiring Credits)
+- **5 Primary Grade Controls:** `shadows`, `midtones`, `highlights`, `saturation` (`-100..+100`), and `skin_and_paper_%` (`0..200`, default `100`).
+- **Format & Bitrate:** Choose `HEVC (hvc1)` or `AV1 (av01)`, `.mp4` or `.mkv`, `Web Stream` or `100 Mbps (Master)` (same price).
+- **Framing & Large Files:** Built-in aspect crop (`original`, `9:16`, `1:1`, `4:5`, `16:9`), optional `deband`, and resumable uploads up to `250 GB` / `12 hours`.
 
-| Tier | Rate | Included in `$20` Block (`2,000` Credits) |
+---
+
+## Pricing (Pay As You Go · Never Expires)
+
+| Option | Rate | Included in `$20` Block (`2,000` Credits) |
 |---|---|---|
-| **Inline Ultra HDR Split-Wipe Preview** | **Free (`0 credits`)** | Unlimited — leave `api_key` blank |
-| **Full 10-Bit HDR10 (`<= 1080p`)** | **`1¢ / sec`** (`1 cr/s`, `5 cr` min) | `2,000 seconds` (`33+ min`) |
-| **Full 10-Bit HDR10 (`4K`)** | **`4¢ / sec`** (`4 cr/s`, `5 cr` min) | `500 seconds` (`8+ min`) |
+| **Inline HDR Preview** | **Free (`0 credits`)** | Unlimited — leave `api_key` blank |
+| **1080p & Below** | **`1¢ / sec`** (`5¢` min) | **~33 min** (`2,000 sec`) |
+| **4K** | **`4¢ / sec`** (`5¢` min) | **~8 min** (`500 sec`) |
 
-Get an instant `sdr2hdr_key_...` API key (or preview live 10-bit HDR10 videos) at [https://colourist.dev/#pricing-packs](https://colourist.dev/#pricing-packs), or click **Get API Key ↗** inside the node.
+Get your `sdr2hdr_key_...` key at [https://colourist.dev/#pricing-packs](https://colourist.dev/#pricing-packs), or click **Get API Key ↗** inside the node.
 
-## Installation
+---
 
-Install from **ComfyUI Manager** (`comfyui-colourist-hdr`), via CLI (`comfy node install comfyui-colourist-hdr`), or clone into `ComfyUI/custom_nodes/`:
+## Install
+
+Install **Colourist** from **ComfyUI Manager** (`comfyui-colourist-hdr`), via CLI:
+
+```bash
+comfy node install comfyui-colourist-hdr
+```
+
+Or clone directly into `ComfyUI/custom_nodes/`:
 
 ```bash
 cd ComfyUI/custom_nodes

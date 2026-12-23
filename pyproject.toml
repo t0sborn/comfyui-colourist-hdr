@@ -4,8 +4,8 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "comfyui-colourist-hdr"
-version = "1.3.1"
-description = "Neural SDR-to-10-bit HDR10 converter, HEVC (hvc1)/AV1 (av01) MP4/MKV video saver & -100..+100 grader. Up to 400 FPS on cloud GPUs, 0 local VRAM (never evicts your video model), no Save Video node needed (inline preview & auto-saves to ComfyUI/output/), plus video_url cloud-to-cloud pull (0-byte upload). Never blows out video: neural highlight reconstruction + Skin & Paper (0-200%) keeps skin, whites & captions natural. 6 Filmic HDR10 Presets: Brilliance (203n default: true color, open shadows), Hollywood (203n DCI-P3 & crimson reds), Studio (100n dark-room ref), Theatre (100n cinema DCI-P3), Dark Studio (100n OLED 2.4-gamma ref) & Dark Theatre (100n OLED cinema). Free 0-credit inline HDR split preview (blank api_key); export 1¢/sec <=1080p, 4¢/sec 4K ($20 = 2,000 non-expiring credits) - API keys & live HDR10 previews: https://colourist.dev/#pricing-packs"
+version = "1.3.2"
+description = "Turn any video into true 10-bit HDR10 (HEVC/AV1 MP4 or MKV) with 0 local VRAM. Free inline HDR preview, no Save Video node needed, $20 = ~33 min 1080p (never expires)."
 readme = "README.md"
 requires-python = ">=3.9"
 license = { file = "LICENSE" }
