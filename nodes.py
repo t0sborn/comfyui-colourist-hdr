@@ -48,7 +48,7 @@ LEGACY_PREVIEW_MODES = (
     "Free Preview Only (0 Credits)",
     "Full 10-Bit HDR10 Video (Requires Key)",
 )
-ALLOWED_PRESETS = ("brilliance", "hollywood", "studio", "exact", "theatre", "matched")
+ALLOWED_PRESETS = ("brilliance", "hollywood", "studio", "exact", "theatre", "matched", "dark_studio", "dark_theatre")
 ALLOWED_ASPECTS = ("original", "9:16", "1:1", "4:5", "16:9")
 ALLOWED_DEBAND = ("off", "auto", "strong")
 ALLOWED_BITRATE = ("Web Stream (20-50 Mbps 1080p · 45-95 Mbps 4K)", "100 Mbps (Master)")
@@ -255,6 +255,27 @@ def _encode_rgb_array_to_jpeg(rgb_u8: Any) -> bytes:
     return buf.getvalue()
 
 
+def _is_attached_pic_stream(stream: Any) -> bool:
+    disp = getattr(stream, "disposition", None)
+    if disp is None:
+        return False
+    if getattr(disp, "attached_pic", False):
+        return True
+    if isinstance(disp, dict):
+        return bool(disp.get("attached_pic"))
+    try:
+        if int(disp) & 0x0400:
+            return True
+    except Exception:
+        pass
+    try:
+        if "attached_pic" in disp:
+            return True
+    except Exception:
+        pass
+    return False
+
+
 def _extract_frame_from_media_file(media_source: Any) -> bytes:
     """Extract the middle representative frame from a file path, URL, or BytesIO via PyAV (in RAM)."""
     try:
@@ -268,7 +289,14 @@ def _extract_frame_from_media_file(media_source: Any) -> bytes:
         except Exception:
             pass
     with av.open(media_source, mode="r") as container:
-        vstream = next((s for s in container.streams if s.type == "video"), None)
+        vstream = next(
+            (
+                s
+                for s in container.streams
+                if getattr(s, "type", None) == "video" and not _is_attached_pic_stream(s)
+            ),
+            None,
+        )
         if vstream is None:
             raise ValueError("No video stream found in input media.")
         dur_sec = 0.0
@@ -282,13 +310,13 @@ def _extract_frame_from_media_file(media_source: Any) -> bytes:
             except Exception:
                 pass
         frame_rgb = None
-        for frm in container.decode(video=0):
+        for frm in container.decode(vstream):
             frame_rgb = frm.to_ndarray(format="rgb24")
             break
         if frame_rgb is None:
             # Retry from start if seek landed past final keyframe
             container.seek(0)
-            for frm in container.decode(video=0):
+            for frm in container.decode(vstream):
                 frame_rgb = frm.to_ndarray(format="rgb24")
                 break
         if frame_rgb is not None:
@@ -533,29 +561,130 @@ def encode_images_to_temp_mp4(images: Any, fps: float, dst_mp4: pathlib.Path) ->
     return dst_mp4
 
 
+def _sanitize_multipart_field_name(key: str) -> str:
+    k_str = str(key)
+    if any(ch in k_str for ch in ("\r", "\n", "\x00", '"', "\\")):
+        raise ValueError(f"Invalid characters in multipart field name: {k_str!r}")
+    return k_str
+
+
+def _sanitize_multipart_filename(name: str) -> str:
+    clean = re.sub(r'[\r\n\x00"\\]', "_", str(name or ""))
+    return clean or "clip.mp4"
+
+
+class _MultipartFileStream(io.RawIOBase):
+    """Streaming multipart/form-data reader avoiding full-file RAM buffering."""
+
+    def __init__(self, prefix: bytes, file_path: pathlib.Path, suffix: bytes) -> None:
+        super().__init__()
+        self._prefix = prefix
+        self._suffix = suffix
+        self._fh = file_path.open("rb")
+        self._stage = 0
+        self._stage_off = 0
+
+    def readable(self) -> bool:
+        return True
+
+    def readinto(self, b: Any) -> int:
+        view = memoryview(b).cast("B")
+        total = 0
+        want = len(view)
+        while total < want and self._stage < 3:
+            if self._stage == 0:
+                rem = len(self._prefix) - self._stage_off
+                if rem <= 0:
+                    self._stage = 1
+                    self._stage_off = 0
+                    continue
+                n = min(want - total, rem)
+                view[total : total + n] = self._prefix[self._stage_off : self._stage_off + n]
+                self._stage_off += n
+                total += n
+            elif self._stage == 1:
+                chunk = self._fh.read(want - total)
+                if not chunk:
+                    self._stage = 2
+                    self._stage_off = 0
+                    continue
+                n = len(chunk)
+                view[total : total + n] = chunk
+                total += n
+            else:
+                rem = len(self._suffix) - self._stage_off
+                if rem <= 0:
+                    self._stage = 3
+                    break
+                n = min(want - total, rem)
+                view[total : total + n] = self._suffix[self._stage_off : self._stage_off + n]
+                self._stage_off += n
+                total += n
+        return total
+
+    def close(self) -> None:
+        try:
+            self._fh.close()
+        finally:
+            super().close()
+
+
+def _build_multipart_framing(
+    fields: Dict[str, Any],
+    file_path: Optional[pathlib.Path] = None,
+    content_type: str = "application/octet-stream",
+) -> Tuple[bytes, bytes, str]:
+    boundary = f"----ComfyColourist{uuid.uuid4().hex}"
+    ct_clean = re.sub(r"[\r\n\x00]", "", str(content_type or "application/octet-stream"))
+    prefix_parts: List[bytes] = []
+    for key, val in fields.items():
+        if val is None:
+            continue
+        k_str = _sanitize_multipart_field_name(key)
+        v_str = str(val)
+        if "\x00" in v_str:
+            raise ValueError(f"Invalid NUL byte in multipart field '{k_str}'")
+        prefix_parts.append(f"--{boundary}\r\n".encode("utf-8"))
+        prefix_parts.append(f'Content-Disposition: form-data; name="{k_str}"\r\n\r\n{v_str}\r\n'.encode("utf-8"))
+    if file_path is not None:
+        safe_name = _sanitize_multipart_filename(file_path.name)
+        prefix_parts.append(f"--{boundary}\r\n".encode("utf-8"))
+        prefix_parts.append(
+            f'Content-Disposition: form-data; name="file"; filename="{safe_name}"\r\n'
+            f"Content-Type: {ct_clean}\r\n\r\n".encode("utf-8")
+        )
+        suffix = f"\r\n--{boundary}--\r\n".encode("utf-8")
+    else:
+        suffix = f"--{boundary}--\r\n".encode("utf-8")
+    return b"".join(prefix_parts), suffix, f"multipart/form-data; boundary={boundary}"
+
+
 def _encode_multipart(
     fields: Dict[str, Any],
     file_path: Optional[pathlib.Path] = None,
     content_type: str = "application/octet-stream",
 ) -> Tuple[bytes, str]:
-    boundary = f"----ComfyColourist{uuid.uuid4().hex}"
-    parts: List[bytes] = []
-    for key, val in fields.items():
-        if val is None:
-            continue
-        parts.append(f"--{boundary}\r\n".encode("utf-8"))
-        parts.append(f'Content-Disposition: form-data; name="{key}"\r\n\r\n{val}\r\n'.encode("utf-8"))
-    if file_path is not None:
-        safe_name = file_path.name.replace('"', "_")
-        parts.append(f"--{boundary}\r\n".encode("utf-8"))
-        parts.append(
-            f'Content-Disposition: form-data; name="file"; filename="{safe_name}"\r\n'
-            f"Content-Type: {content_type}\r\n\r\n".encode("utf-8")
-        )
-        parts.append(file_path.read_bytes())
-        parts.append(b"\r\n")
-    parts.append(f"--{boundary}--\r\n".encode("utf-8"))
-    return b"".join(parts), f"multipart/form-data; boundary={boundary}"
+    prefix, suffix, ct_hdr = _build_multipart_framing(fields, file_path, content_type)
+    if file_path is None:
+        return prefix + suffix, ct_hdr
+    with io.BufferedReader(_MultipartFileStream(prefix, file_path, suffix), buffer_size=65536) as stream:
+        return stream.read(), ct_hdr
+
+
+def _open_multipart_payload(
+    fields: Dict[str, Any],
+    file_path: Optional[pathlib.Path] = None,
+    content_type: str = "application/octet-stream",
+) -> Tuple[Any, str, int, Optional[io.BufferedReader]]:
+    prefix, suffix, ct_hdr = _build_multipart_framing(fields, file_path, content_type)
+    if file_path is None:
+        body = prefix + suffix
+        return body, ct_hdr, len(body), None
+    file_size = file_path.stat().st_size
+    raw_stream = _MultipartFileStream(prefix, file_path, suffix)
+    buffered = io.BufferedReader(raw_stream, buffer_size=65536)
+    total_len = len(prefix) + file_size + len(suffix)
+    return buffered, ct_hdr, total_len, buffered
 
 
 def _extract_http_error_detail(exc: urllib.error.HTTPError) -> str:
@@ -962,13 +1091,14 @@ class ColouristHDR10Master:
         out_dir: pathlib.Path,
         source_stem_hint: Optional[str] = None,
     ) -> Tuple[pathlib.Path, Dict[str, Any]]:
-        mp_body, mp_ct = _encode_multipart(params, src_file, content_type)
+        mp_body, mp_ct, mp_len, mp_closer = _open_multipart_payload(params, src_file, content_type)
         req = urllib.request.Request(
             f"{base_url}/v1/convert",
             data=mp_body,
             headers={
                 "Authorization": f"Bearer {api_key}",
                 "Content-Type": mp_ct,
+                "Content-Length": str(mp_len),
                 "User-Agent": USER_AGENT,
             },
             method="POST",
@@ -1009,24 +1139,28 @@ class ColouristHDR10Master:
         part_path = out_dir / f".{out_path.name}.part"
         resp_headers: Dict[str, str] = {}
         try:
-            with self._urlopen(req, timeout=600.0) as resp, part_path.open("wb") as out_fh:
-                raw_hdrs = getattr(resp, "headers", None)
-                if raw_hdrs is not None and hasattr(raw_hdrs, "items"):
-                    resp_headers = {str(k).lower(): str(v) for k, v in raw_hdrs.items()}
-                while True:
-                    chunk = resp.read(1024 * 1024)
-                    if not chunk:
-                        break
-                    out_fh.write(chunk)
-            if not part_path.exists() or part_path.stat().st_size == 0:
-                raise RuntimeError("Direct /v1/convert response from Colourist Cloud was empty.")
-            part_path.replace(out_path)
-        except urllib.error.HTTPError as exc:
-            part_path.unlink(missing_ok=True)
-            raise RuntimeError(f"Colourist Cloud API HTTP {exc.code}: {_extract_http_error_detail(exc)}") from exc
-        except Exception:
-            part_path.unlink(missing_ok=True)
-            raise
+            try:
+                with self._urlopen(req, timeout=600.0) as resp, part_path.open("wb") as out_fh:
+                    raw_hdrs = getattr(resp, "headers", None)
+                    if raw_hdrs is not None and hasattr(raw_hdrs, "items"):
+                        resp_headers = {str(k).lower(): str(v) for k, v in raw_hdrs.items()}
+                    while True:
+                        chunk = resp.read(1024 * 1024)
+                        if not chunk:
+                            break
+                        out_fh.write(chunk)
+                if not part_path.exists() or part_path.stat().st_size == 0:
+                    raise RuntimeError("Direct /v1/convert response from Colourist Cloud was empty.")
+                part_path.replace(out_path)
+            except urllib.error.HTTPError as exc:
+                part_path.unlink(missing_ok=True)
+                raise RuntimeError(f"Colourist Cloud API HTTP {exc.code}: {_extract_http_error_detail(exc)}") from exc
+            except Exception:
+                part_path.unlink(missing_ok=True)
+                raise
+        finally:
+            if mp_closer is not None:
+                mp_closer.close()
 
         telemetry: Dict[str, Any] = {
             "mode": "direct_convert",
@@ -1577,16 +1711,20 @@ class ColouristHDR10Master:
                         hb_thread.join(timeout=1.0)
                 else:
                     try:
-                        mp_body, mp_ct = _encode_multipart(params, src_file, content_type)
-                        created = self._request_json(
-                            "POST",
-                            resolved_base,
-                            "/v1/jobs",
-                            api_key=resolved_key,
-                            body=mp_body,
-                            headers={"Content-Type": mp_ct},
-                            timeout=600.0,
-                        )
+                        mp_body, mp_ct, mp_len, mp_closer = _open_multipart_payload(params, src_file, content_type)
+                        try:
+                            created = self._request_json(
+                                "POST",
+                                resolved_base,
+                                "/v1/jobs",
+                                api_key=resolved_key,
+                                body=mp_body,
+                                headers={"Content-Type": mp_ct, "Content-Length": str(mp_len)},
+                                timeout=600.0,
+                            )
+                        finally:
+                            if mp_closer is not None:
+                                mp_closer.close()
                         prog_step = _update_progress_bar(pbar, 15.0, prog_step)
                     except RuntimeError as jobs_err:
                         if "HTTP 401" in str(jobs_err) or "HTTP 402" in str(jobs_err) or "HTTP 403" in str(jobs_err):
